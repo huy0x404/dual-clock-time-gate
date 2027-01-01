@@ -1,0 +1,30 @@
+[
+  {
+    "decision": {
+      "admitted": true,
+      "consensus_time": 1798797579,
+      "max_skew": 60,
+      "reason": "",
+      "times": {
+        "binance": 1798797579,
+        "kraken": 1798797580
+      },
+      "unlock_after": 1700000000
+    },
+    "number": 1
+  },
+  {
+    "decision": {
+      "admitted": false,
+      "consensus_time": 1798797579,
+      "max_skew": 60,
+      "reason": "before_unlock",
+      "times": {
+        "binance": 1798797579,
+        "kraken": 1798797580
+      },
+      "unlock_after": 1798801179
+    },
+    "number": 1
+  }
+]
