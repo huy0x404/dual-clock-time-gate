@@ -1,4 +1,4 @@
-"""Replay live Binance and Kraken time endpoints through Direct Mode."""
+"""Replay live Coinbase and Kraken time endpoints through Direct Mode."""
 from pathlib import Path
 import json
 import re
@@ -7,7 +7,7 @@ from gltest.direct import VMContext, create_address, deploy_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "contracts" / "dual_clock_time_gate.py"
-BINANCE = "https://api.binance.com/api/v3/time"
+COINBASE = "https://api.coinbase.com/v2/time"
 KRAKEN = "https://api.kraken.com/0/public/Time"
 
 
@@ -17,8 +17,8 @@ def get(url):
     return response.content
 
 
-b_body, k_body = get(BINANCE), get(KRAKEN)
-live = json.loads(b_body)["serverTime"] // 1000
+c_body, k_body = get(COINBASE), get(KRAKEN)
+live = json.loads(c_body)["data"]["epoch"]
 print("live unix time:", live)
 
 
@@ -28,7 +28,7 @@ def run(unlock_after, max_skew, seed):
     with vm.activate(), vm.prank(create_address(seed)):
         c = deploy_contract(CONTRACT, vm, unlock_after, max_skew)
         vm.clear_mocks()
-        vm.mock_web("^" + re.escape(BINANCE) + "$", {"status": 200, "body": b_body})
+        vm.mock_web("^" + re.escape(COINBASE) + "$", {"status": 200, "body": c_body})
         vm.mock_web("^" + re.escape(KRAKEN) + "$", {"status": 200, "body": k_body})
         receipt = c.attest_time()
         assert vm.run_validator() is True

@@ -1,5 +1,5 @@
 {
-  "source_sha256": "d6ddf54c896087749cca5200ed88516c724adc341e9374a4b768f5f822a3f223",
+  "source_sha256": "75fd649ef1dc290ac778825cce7ec34b613c7f04db2e0809d1e70a145cda3855",
   "local": {
     "direct_mode_tests_passed": 26,
     "direct_mode_tests_failed": 0,
@@ -13,10 +13,10 @@
   "live_clock_replay": {
     "command": "GENVM_VERSION=v0.6.0-rc19 python scripts/replay_clocks.py",
     "sources": [
-      "https://api.binance.com/api/v3/time",
+      "https://api.coinbase.com/v2/time",
       "https://api.kraken.com/0/public/Time"
     ],
-    "observed_unix_time": 1798797579,
+    "observed_unix_time": 1798801509,
     "observed_skew_seconds": 1,
     "validators_agreed": true,
     "receipts": [
@@ -24,10 +24,10 @@
         "number": 1,
         "decision": {
           "admitted": true,
-          "consensus_time": 1798797579,
+          "consensus_time": 1798801509,
           "max_skew": 60,
           "reason": "",
-          "times": {"binance": 1798797579, "kraken": 1798797580},
+          "times": {"coinbase": 1798801509, "kraken": 1798801510},
           "unlock_after": 1700000000
         }
       },
@@ -35,11 +35,11 @@
         "number": 1,
         "decision": {
           "admitted": false,
-          "consensus_time": 1798797579,
+          "consensus_time": 1798801509,
           "max_skew": 60,
           "reason": "before_unlock",
-          "times": {"binance": 1798797579, "kraken": 1798797580},
-          "unlock_after": 1798801179
+          "times": {"coinbase": 1798801509, "kraken": 1798801510},
+          "unlock_after": 1798805109
         }
       }
     ],

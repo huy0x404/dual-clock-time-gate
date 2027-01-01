@@ -10,7 +10,7 @@ CLOCK_TOLERANCE = 5
 DEFAULT_UNLOCK = 1_700_000_000
 DEFAULT_SKEW = 60
 FIELDS = ["unlock_after", "max_skew", "times", "consensus_time", "admitted", "reason"]
-TIME_FIELDS = ["binance", "kraken"]
+TIME_FIELDS = ["coinbase", "kraken"]
 
 
 def dump(v) -> str:
@@ -50,7 +50,7 @@ def derive(times: dict, unlock_after: int, max_skew: int) -> dict:
     # Single source of truth for every policy-dependent verdict field.
     # consensus_time is the MINIMUM of the two independent clocks: the gate
     # never claims a time later than what both operators agree has passed.
-    t1, t2 = times["binance"], times["kraken"]
+    t1, t2 = times["coinbase"], times["kraken"]
     consensus = t1 if t1 <= t2 else t2
     reasons = []
     if abs(t1 - t2) > max_skew:
@@ -60,7 +60,7 @@ def derive(times: dict, unlock_after: int, max_skew: int) -> dict:
     return {
         "unlock_after": unlock_after,
         "max_skew": max_skew,
-        "times": {"binance": t1, "kraken": t2},
+        "times": {"coinbase": t1, "kraken": t2},
         "consensus_time": consensus,
         "admitted": len(reasons) == 0,
         "reason": reasons[0] if reasons else "",
@@ -68,14 +68,17 @@ def derive(times: dict, unlock_after: int, max_skew: int) -> dict:
 
 
 def observe(unlock_after: int, max_skew: int) -> str:
-    b_doc = read_json("https://api.binance.com/api/v3/time")
+    c_doc = read_json("https://api.coinbase.com/v2/time")
+    c_data = c_doc.get("data")
     k_doc = read_json("https://api.kraken.com/0/public/Time")
     k_error = k_doc.get("error")
     k_result = k_doc.get("result")
+    if not isinstance(c_data, dict):
+        raise ValueError("Coinbase time error")
     if not isinstance(k_error, list) or len(k_error) != 0 or not isinstance(k_result, dict):
         raise ValueError("Kraken time error")
     times = {
-        "binance": unix_seconds(b_doc.get("serverTime"), 1000, 1_000_000_000, 9_999_999_999),
+        "coinbase": unix_seconds(c_data.get("epoch"), 1, 1_000_000_000, 9_999_999_999),
         "kraken": unix_seconds(k_result.get("unixtime"), 1, 1_000_000_000, 9_999_999_999),
     }
     return dump(derive(times, unlock_after, max_skew))
@@ -107,7 +110,7 @@ def equivalent(expected: str, proposed: str, unlock_after: int, max_skew: int) -
             return False
         if abs(ot[name] - pt[name]) > CLOCK_TOLERANCE:
             return False
-    recomputed = derive({"binance": pt["binance"], "kraken": pt["kraken"]}, unlock_after, max_skew)
+    recomputed = derive({"coinbase": pt["coinbase"], "kraken": pt["kraken"]}, unlock_after, max_skew)
     for key in ["times", "consensus_time", "admitted", "reason"]:
         if prop[key] != recomputed[key]:
             return False

@@ -15,13 +15,13 @@ def dump(v) -> str:
 
 
 def fixture(t1=TS, t2=TS + 3):
-    binance = {"serverTime": t1 * 1000}
+    coinbase = {"data": {"iso": "2027-01-01T09:57:58Z", "epoch": t1}}
     kraken = {"error": [], "result": {"unixtime": t2, "rfc1123": "Fri, 01 Jan 27 09:57:58 +0000"}}
-    return binance, kraken
+    return coinbase, kraken
 
 
 def urls():
-    return "https://api.binance.com/api/v3/time", "https://api.kraken.com/0/public/Time"
+    return "https://api.coinbase.com/v2/time", "https://api.kraken.com/0/public/Time"
 
 
 def feed(vm, binance, kraken, b_status=200, k_status=200):
@@ -46,7 +46,7 @@ def test_admitted_after_unlock_and_conservative_consensus(node):
     d = json.loads(first)["decision"]
     assert d["admitted"] is True and d["reason"] == ""
     assert d["consensus_time"] == TS
-    assert d["times"] == {"binance": TS, "kraken": TS + 3}
+    assert d["times"] == {"coinbase": TS, "kraken": TS + 3}
     assert c.unlocked() is True and c.current() == first
     assert c.checkpoint(1) == first
     assert vm.run_validator() is True
@@ -104,7 +104,7 @@ def test_validator_recomputes_admission_from_proposed_times():
         c.attest_time()
         forged = {
             "unlock_after": TS + 1, "max_skew": 60,
-            "times": {"binance": TS, "kraken": TS + 3},
+            "times": {"coinbase": TS, "kraken": TS + 3},
             "consensus_time": TS, "admitted": True, "reason": "",
         }
         assert vm.run_validator(leader_result=dump(forged)) is False
@@ -126,7 +126,7 @@ def test_validator_rejects_forged_derived_fields(node, field, value):
     assert vm.run_validator(leader_result=dump(bad)) is False
 
 
-@pytest.mark.parametrize("source", ["binance", "kraken"])
+@pytest.mark.parametrize("source", ["coinbase", "kraken"])
 def test_validator_rejects_forged_raw_times(node, source):
     vm, c = node
     feed(vm, *fixture())
@@ -137,31 +137,31 @@ def test_validator_rejects_forged_raw_times(node, source):
     assert vm.run_validator(leader_result=dump(bad)) is False
 
 
-@pytest.mark.parametrize("bad", ["b_500", "k_500", "bad_json", "duplicate_key", "kraken_error", "bad_ms", "bad_unixtime", "oversized"])
+@pytest.mark.parametrize("bad", ["c_500", "k_500", "bad_json", "duplicate_key", "kraken_error", "bad_epoch", "bad_unixtime", "oversized"])
 def test_bad_source_reverts_without_receipt(node, bad):
     vm, c = node
-    binance, kraken = fixture()
-    b_status, k_status = 200, 200
-    body_b, body_k = None, None
+    coinbase, kraken = fixture()
+    c_status, k_status = 200, 200
+    body_c = None
     if bad == "bad_json":
-        body_b = "{broken"
+        body_c = "{broken"
     if bad == "duplicate_key":
-        body_b = '{"serverTime":' + str(TS * 1000) + ',"serverTime":0}'
+        body_c = '{"data":{"epoch":' + str(TS) + ',"epoch":0}}'
     if bad == "kraken_error":
         kraken = {"error": ["EGeneral:Invalid arguments"], "result": None}
-    if bad == "bad_ms":
-        binance = {"serverTime": "not an int"}
+    if bad == "bad_epoch":
+        coinbase = {"data": {"epoch": "not an int"}}
     if bad == "bad_unixtime":
         kraken = {"error": [], "result": {"unixtime": 12}}
     if bad == "oversized":
         kraken = {"error": [], "result": {"unixtime": TS, "pad": "x" * 16_385}}
-    feed(vm, binance, kraken,
-         b_status=500 if bad == "b_500" else b_status,
+    feed(vm, coinbase, kraken,
+         b_status=500 if bad == "c_500" else c_status,
          k_status=500 if bad == "k_500" else k_status)
-    if body_b is not None:
-        b_url, k_url = urls()
+    if body_c is not None:
+        c_url, k_url = urls()
         vm.clear_mocks()
-        vm.mock_web("^" + re.escape(b_url) + "$", {"status": 200, "body": body_b})
+        vm.mock_web("^" + re.escape(c_url) + "$", {"status": 200, "body": body_c})
         vm.mock_web("^" + re.escape(k_url) + "$", {"status": 200, "body": dump(kraken)})
     with vm.expect_revert():
         c.attest_time()

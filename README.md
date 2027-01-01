@@ -8,7 +8,7 @@ A single clock API can lag, jump, or be manipulated. This contract uses two inde
 
 ## GenLayer consensus
 
-At deployment the owner sets `unlock_after` (Unix seconds) and `max_skew` (1–3600 s). `attest_time()` fetches Binance's `/api/v3/time` (`serverTime` milliseconds) and Kraken's `/0/public/Time` (`result.unixtime` seconds), bounds each response at 16 KB, and rejects duplicate JSON keys or Kraken error payloads.
+At deployment the owner sets `unlock_after` (Unix seconds) and `max_skew` (1–3600 s). `attest_time()` fetches Coinbase's `/v2/time` (`data.epoch` seconds) and Kraken's `/0/public/Time` (`result.unixtime` seconds), bounds each response at 16 KB, and rejects duplicate JSON keys or API error payloads. Both endpoints are unauthenticated public JSON and are reachable from GenLayer validator infrastructure; Binance's time endpoint was avoided because its geofencing returns non-200 to some validator regions.
 
 Validators independently re-query both clocks in a **two-stage equivalence check**:
 
@@ -44,7 +44,7 @@ Admission is separate from activation: `before_unlock` and `clock_skew_exceeded`
 
 ## Scope and bounds
 
-This is a wall-clock agreement primitive, **not** a cryptographic time source, a NTP implementation, or a legal timestamp. It trusts two public API operators and bounds responses at 16 KB, unix seconds to `[1e9, 9.999999999e9]`, and skew to 3600 s. Empty or zero constructor arguments select the documented example policy (`unlock_after: 1700000000`, `max_skew: 60`), so a bare Studio deploy works.
+This is a wall-clock agreement primitive, **not** a cryptographic time source, a NTP implementation, or a legal timestamp. It trusts two public API operators (Coinbase and Kraken) and bounds responses at 16 KB, unix seconds to `[1e9, 9.999999999e9]`, and skew to 3600 s. An unavailable source causes an atomic rollback with no receipt; retry in a later consensus round. Empty or zero constructor arguments select the documented example policy (`unlock_after: 1700000000`, `max_skew: 60`), so a bare Studio deploy works.
 
 ## Reproduce (no wallet required)
 
@@ -57,7 +57,7 @@ $env:GENVM_VERSION="v0.6.0-rc19"; .\.venv\Scripts\python.exe scripts/replay_cloc
 
 On macOS/Linux use `python3.12 -m venv .venv`, `source .venv/bin/activate` and normal shell exports.
 
-The replay downloads live Binance and Kraken time over HTTPS and feeds them through the same Direct Mode contract and captured validators: the default policy admits, while a policy set one hour in the future records `before_unlock`. Validators agree on both. Output goes to `evidence/replay_output.json`.
+The replay downloads live Coinbase and Kraken time over HTTPS and feeds them through the same Direct Mode contract and captured validators: the default policy admits, while a policy set one hour in the future records `before_unlock`. Validators agree on both. Output goes to `evidence/replay_output.json`.
 
 ## Layout
 
@@ -68,4 +68,4 @@ The replay downloads live Binance and Kraken time over HTTPS and feeds them thro
 - `verification.json` — machine-readable verification record
 - `DEPLOY.md` — Studio constructor arguments
 
-[Binance API](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/general-endpoints#check-server-time) · [Kraken API](https://docs.kraken.com/api/docs/rest-api/get-server-time/) · [GenLayer Direct Mode](https://docs.genlayer.com/api-references/genlayer-test/direct)
+[Coinbase API](https://docs.cdp.coinbase.com/coinbase-app/docs/reference/v2-get-current-time) · [Kraken API](https://docs.kraken.com/api/docs/rest-api/get-server-time/) · [GenLayer Direct Mode](https://docs.genlayer.com/api-references/genlayer-test/direct)
