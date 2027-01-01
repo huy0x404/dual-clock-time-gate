@@ -35,6 +35,17 @@ The contract was loaded and executed by GenVM v0.6.0-rc19 during every test; no 
 
 Full output: `evidence/replay_output.json`; summary: `verification.json`.
 
-## Studio Dev status
+## Studio Dev on-chain verification
 
-This build has **not** been deployed to Studio Dev because no wallet was available during verification. On-chain transaction hashes should be appended here after deployment under Full Consensus. Constructor arguments are in `DEPLOY.md`.
+Network: GenLayer Studio (chain 61997), Execution Mode: Normal. Contract address: `0x6d26FC0886cDf4414c49fd31081ffC14CcB8c733`.
+
+- Deployment: `0x4454b49726bd051ee607ef5c42c16945542da8ab8e723540cbaece4e57c3d602` — `FINALIZED`, `GenVM Result: SUCCESS`, `Consensus Result: Accepted`, default policy (`unlock_after: 1700000000`, `max_skew: 60`).
+- `attest_time()`: `0x7c6699b613b4ccb5a256f9142bbbb887b27e0dbc72b7331cd3365006b435b550` — `FINALIZED`, `GenVM Result: SUCCESS`, `Consensus Result: Leader Appeal Successful` (1 appeal round, 0 rotations). Returned receipt:
+
+```json
+{"decision":{"admitted":true,"consensus_time":1798801924,"max_skew":60,"reason":"","times":{"coinbase":1798801924,"kraken":1798801924},"unlock_after":1700000000},"number":1}
+```
+
+The post-call views confirm `unlocked()` is `true` and `current()` holds the admitted receipt above. The earlier Binance-based deployment `0x2f91b73eb548ff20326c1bfd44822f07fb06e1e5378d1a1479112ad2f75826a8` (`0xEA530...`) finalized successfully, but its `attest_time()` calls `0xb36c6eec...` and `0xeaf4028b...` reverted on Binance geofencing and are superseded by the Coinbase+Kraken build above.
+
+Constructor arguments and replay instructions are in `DEPLOY.md`.

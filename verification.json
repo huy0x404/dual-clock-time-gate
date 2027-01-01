@@ -45,5 +45,24 @@
     ],
     "full_output": "evidence/replay_output.json"
   },
-  "studio_dev_finalized_report": "not yet deployed; see evidence/local-verification.md"
+  "studio_dev": {
+    "chain_id": 61997,
+    "contract_address": "0x6d26FC0886cDf4414c49fd31081ffC14CcB8c733",
+    "deploy_tx": "0x4454b49726bd051ee607ef5c42c16945542da8ab8e723540cbaece4e57c3d602",
+    "deploy_result": "FINALIZED / SUCCESS / Accepted",
+    "attest_time_tx": "0x7c6699b613b4ccb5a256f9142bbbb887b27e0dbc72b7331cd3365006b435b550",
+    "attest_time_result": "FINALIZED / SUCCESS / Leader Appeal Successful",
+    "return_value": {
+      "decision": {
+        "admitted": true,
+        "consensus_time": 1798801924,
+        "max_skew": 60,
+        "reason": "",
+        "times": {"coinbase": 1798801924, "kraken": 1798801924},
+        "unlock_after": 1700000000
+      },
+      "number": 1
+    }
+  },
+  "studio_dev_finalized_report": "evidence/local-verification.md"
 }
